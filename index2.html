@@ -1,0 +1,2532 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema 3D con Gestos Intuitivos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a2a, #1a1a4a);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 200, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        .header p {
+            color: #aaddff;
+            font-size: 1.2em;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .canvas-container {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            background: #000;
+            height: 700px;
+            border: 2px solid rgba(0, 255, 255, 0.1);
+        }
+
+        #webglCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .video-feed {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.5);
+            display: none;
+            background: #000;
+        }
+
+        .video-active {
+            display: block !important;
+        }
+
+        .controls-panel {
+            background: rgba(0, 10, 30, 0.7);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            overflow-y: auto;
+            max-height: 700px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .control-group {
+            margin-bottom: 30px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid rgba(100, 200, 255, 0.2);
+        }
+
+        .control-group h3 {
+            margin-bottom: 20px;
+            color: #00ffff;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+
+        .object-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .btn-object {
+            padding: 15px 10px;
+            background: linear-gradient(45deg, #2a2a5a, #1a3a5a);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.9em;
+            min-height: 80px;
+            border: 1px solid rgba(100, 200, 255, 0.1);
+        }
+
+        .btn-object:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 150, 255, 0.3);
+            border-color: rgba(0, 255, 255, 0.3);
+        }
+
+        .btn-object.active {
+            background: linear-gradient(45deg, #ff00aa, #aa00ff);
+            box-shadow: 0 0 25px rgba(255, 0, 170, 0.5);
+            border-color: rgba(255, 0, 170, 0.5);
+        }
+
+        .btn-object .emoji {
+            font-size: 1.8em;
+        }
+
+        .color-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0, 20, 40, 0.5);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(100, 200, 255, 0.1);
+        }
+
+        input[type="color"] {
+            width: 60px;
+            height: 60px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .color-presets {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+        }
+
+        .color-preset {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .color-preset:hover {
+            transform: scale(1.15);
+            border-color: white;
+        }
+
+        .color-preset.active {
+            border-color: #00ffff;
+            box-shadow: 0 0 15px currentColor;
+            transform: scale(1.1);
+        }
+
+        .slider-container {
+            margin: 20px 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #aaddff;
+            font-size: 1em;
+        }
+
+        .slider-value {
+            color: #00ffff;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            background: linear-gradient(to right, #2a2a5a, #0066ff);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #00ffff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+            border: 2px solid white;
+        }
+
+        .gesture-guide {
+            background: rgba(0, 30, 60, 0.6);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+        }
+
+        #gestureStatus {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 50, 100, 0.5);
+            border-radius: 12px;
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 100, 255, 0.2);
+        }
+
+        .gesture-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .gesture-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            background: rgba(0, 40, 80, 0.4);
+            border-radius: 10px;
+            font-size: 0.95em;
+            border: 1px solid rgba(100, 200, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .gesture-item:hover {
+            background: rgba(0, 60, 120, 0.5);
+            border-color: rgba(0, 255, 255, 0.3);
+        }
+
+        .gesture-icon {
+            font-size: 1.8em;
+            width: 40px;
+            text-align: center;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .gesture-desc {
+            flex: 1;
+            color: #ccddff;
+            line-height: 1.4;
+        }
+
+        .gesture-desc strong {
+            color: #00ffff;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 10, 30, 0.7);
+            border-radius: 15px;
+            padding: 20px 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-info {
+            display: flex;
+            gap: 30px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1em;
+            color: #aaddff;
+        }
+
+        .status-icon {
+            font-size: 1.3em;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .status-value {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-action {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1em;
+            border: 1px solid transparent;
+        }
+
+        .btn-camera {
+            background: linear-gradient(45deg, #0066cc, #0099ff);
+        }
+
+        .btn-camera:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 150, 255, 0.4);
+            border-color: rgba(0, 255, 255, 0.3);
+        }
+
+        .camera-active {
+            background: linear-gradient(45deg, #00cc66, #00ff99) !important;
+        }
+
+        .btn-reset {
+            background: linear-gradient(45deg, #cc0066, #ff0099);
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 0, 150, 0.4);
+            border-color: rgba(255, 0, 150, 0.3);
+        }
+
+        .object-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding: 10px 15px;
+            background: rgba(0, 20, 40, 0.5);
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #aaddff;
+        }
+
+        .object-name {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .object-stats {
+            color: #ffaa00;
+        }
+
+        @media (max-width: 1400px) {
+            .main-content {
+                grid-template-columns: 1fr 350px;
+            }
+            
+            .canvas-container {
+                height: 650px;
+            }
+            
+            .object-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .canvas-container {
+                height: 600px;
+            }
+            
+            .status-bar {
+                flex-direction: column;
+                gap: 20px;
+                align-items: stretch;
+            }
+            
+            .status-info {
+                justify-content: space-between;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2em;
+            }
+            
+            .header p {
+                font-size: 1.1em;
+            }
+            
+            .object-buttons {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .color-presets {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .btn-object {
+                min-height: 70px;
+                font-size: 0.85em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .object-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .color-presets {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .status-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Sistema 3D con Gestos Intuitivos</h1>
+            <p>Controla objetos 3D con gestos naturales de la mano. Cada gesto tiene una función clara y distinta.</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="webglCanvas"></canvas>
+                <video id="inputVideo" class="video-feed" autoplay playsinline></video>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h3>📦 Objetos 3D</h3>
+                    <div class="object-buttons">
+                        <button onclick="cambiarObjeto('particulas')" class="btn-object active">
+                            <span class="emoji">✨</span>
+                            <span>Partículas</span>
+                        </button>
+                        <button onclick="cambiarObjeto('tierra')" class="btn-object">
+                            <span class="emoji">🌎</span>
+                            <span>Tierra</span>
+                        </button>
+                        <button onclick="cambiarObjeto('saturno')" class="btn-object">
+                            <span class="emoji">🪐</span>
+                            <span>Saturno</span>
+                        </button>
+                        <button onclick="cambiarObjeto('sol')" class="btn-object">
+                            <span class="emoji">☀️</span>
+                            <span>Sol</span>
+                        </button>
+                        <button onclick="cambiarObjeto('corazon')" class="btn-object">
+                            <span class="emoji">❤️</span>
+                            <span>Corazón</span>
+                        </button>
+                        <button onclick="cambiarObjeto('perro')" class="btn-object">
+                            <span class="emoji">🐕</span>
+                            <span>Perro</span>
+                        </button>
+                        <button onclick="cambiarObjeto('carro')" class="btn-object">
+                            <span class="emoji">🏎️</span>
+                            <span>Carro</span>
+                        </button>
+                        <button onclick="cambiarObjeto('espada')" class="btn-object">
+                            <span class="emoji">⚔️</span>
+                            <span>Espada</span>
+                        </button>
+                        <button onclick="cambiarObjeto('robot')" class="btn-object">
+                            <span class="emoji">🤖</span>
+                            <span>Robot</span>
+                        </button>
+                    </div>
+                    <div class="object-info">
+                        <div class="object-name">Objeto: <span id="currentObject">Partículas</span></div>
+                        <div class="object-stats" id="objectStats">Polígonos: 5,120</div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>🎨 Color y Apariencia</h3>
+                    <div class="color-section">
+                        <div class="color-picker-container">
+                            <input type="color" id="colorPicker" value="#ff00ff" onchange="cambiarColorPersonalizado(this.value)">
+                            <div>
+                                <div style="color: #00ffff; font-weight: bold; margin-bottom: 5px;">Color Personalizado</div>
+                                <div style="color: #aaddff; font-size: 0.9em;">Selecciona cualquier color</div>
+                            </div>
+                        </div>
+                        
+                        <div class="color-presets">
+                            <button class="color-preset active" style="background: #ff00ff;" onclick="seleccionarColor('#ff00ff')"></button>
+                            <button class="color-preset" style="background: #ff0000;" onclick="seleccionarColor('#ff0000')"></button>
+                            <button class="color-preset" style="background: #00ff00;" onclick="seleccionarColor('#00ff00')"></button>
+                            <button class="color-preset" style="background: #0000ff;" onclick="seleccionarColor('#0000ff')"></button>
+                            <button class="color-preset" style="background: #ffff00;" onclick="seleccionarColor('#ffff00')"></button>
+                            <button class="color-preset" style="background: #00ffff;" onclick="seleccionarColor('#00ffff')"></button>
+                            <button class="color-preset" style="background: #ff8000;" onclick="seleccionarColor('#ff8000')"></button>
+                            <button class="color-preset" style="background: #8000ff;" onclick="seleccionarColor('#8000ff')"></button>
+                            <button class="color-preset" style="background: #ffffff;" onclick="seleccionarColor('#ffffff')"></button>
+                            <button class="color-preset" style="background: #000000;" onclick="seleccionarColor('#000000')"></button>
+                            <button class="color-preset" style="background: #ff0080;" onclick="seleccionarColor('#ff0080')"></button>
+                            <button class="color-preset" style="background: #00ff80;" onclick="seleccionarColor('#00ff80')"></button>
+                            <button class="color-preset" style="background: #80ff00;" onclick="seleccionarColor('#80ff00')"></button>
+                            <button class="color-preset" style="background: #0080ff;" onclick="seleccionarColor('#0080ff')"></button>
+                            <button class="color-preset" style="background: linear-gradient(45deg, #ff0000, #00ff00, #0000ff);" onclick="seleccionarColor('rainbow')"></button>
+                            <button class="color-preset" style="background: linear-gradient(45deg, #ff00ff, #ffff00);" onclick="seleccionarColor('gradient')"></button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>⚙️ Propiedades</h3>
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Tamaño del Objeto</span>
+                            <span class="slider-value" id="sizeValue">1.0</span>
+                        </div>
+                        <input type="range" id="sizeSlider" min="0.2" max="3.0" step="0.1" value="1.0" oninput="cambiarTamano(this.value)">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Velocidad de Rotación</span>
+                            <span class="slider-value" id="speedValue">1.0</span>
+                        </div>
+                        <input type="range" id="speedSlider" min="0.0" max="3.0" step="0.1" value="1.0" oninput="cambiarVelocidad(this.value)">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Brillo / Intensidad</span>
+                            <span class="slider-value" id="brightnessValue">1.0</span>
+                        </div>
+                        <input type="range" id="brightnessSlider" min="0.1" max="2.0" step="0.1" value="1.0" oninput="cambiarBrillo(this.value)">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>👐 Guía de Gestos</h3>
+                    <div class="gesture-guide">
+                        <div id="gestureStatus">
+                            <div style="font-size: 1.1em; margin-bottom: 5px;">👋 Mostrando mano</div>
+                            <div style="font-size: 0.9em; color: #aaddff;">Mueve la mano para controlar</div>
+                        </div>
+                        
+                        <div class="gesture-list">
+                            <div class="gesture-item">
+                                <div class="gesture-icon" style="color: #00ffff;">👊→🤚</div>
+                                <div class="gesture-desc">
+                                    <strong>Cambiar Tamaño:</strong><br>
+                                    <span>Cierra y abre la mano lentamente</span>
+                                </div>
+                            </div>
+                            
+                            <div class="gesture-item">
+                                <div class="gesture-icon" style="color: #ffff00;">✋→</div>
+                                <div class="gesture-desc">
+                                    <strong>Mover Objeto:</strong><br>
+                                    <span>Mueve toda la mano (arriba, abajo, lados)</span>
+                                </div>
+                            </div>
+                            
+                            <div class="gesture-item">
+                                <div class="gesture-icon" style="color: #ff00ff;">🤚↻</div>
+                                <div class="gesture-desc">
+                                    <strong>Rotar Objeto:</strong><br>
+                                    <span>Gira tu muñeca en círculos</span>
+                                </div>
+                            </div>
+                            
+                            <div class="gesture-item">
+                                <div class="gesture-icon" style="color: #00ff00;">✌️</div>
+                                <div class="gesture-desc">
+                                    <strong>Cambiar Color:</strong><br>
+                                    <span>Dedos índice y medio juntos (paz)</span>
+                                </div>
+                            </div>
+                            
+                            <div class="gesture-item">
+                                <div class="gesture-icon" style="color: #ff8800;">🤘</div>
+                                <div class="gesture-desc">
+                                    <strong>Cambiar Objeto:</strong><br>
+                                    <span>Señal de rock (índice y meñique)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-info">
+                <div class="status-item">
+                    <span class="status-icon" id="cameraIcon">📷</span>
+                    <span id="cameraStatus">Cámara: Desactivada</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-icon">✨</span>
+                    <span>Estado: <span class="status-value" id="systemStatus">Listo</span></span>
+                </div>
+                <div class="status-item">
+                    <span class="status-icon">⚡</span>
+                    <span>FPS: <span class="status-value" id="fpsStatus">60</span></span>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button onclick="toggleCamera()" class="btn-action btn-camera" id="cameraToggle">
+                    <span>📷</span>
+                    <span>Activar Cámara</span>
+                </button>
+                <button onclick="reiniciarSistema()" class="btn-action btn-reset">
+                    <span>🔄</span>
+                    <span>Reiniciar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // Variables globales
+        // ============================================
+        let scene, camera, renderer;
+        let objectSystem;
+        let gestureSystem;
+        let isCameraActive = false;
+        let lastFrameTime = 0;
+        let fps = 60;
+        let animationFrameId;
+        let currentColor = '#ff00ff';
+        
+        // Paleta de colores mejorada
+        const colorPalette = {
+            '#ff00ff': { color: 0xff00ff, name: 'Magenta' },
+            '#ff0000': { color: 0xff0000, name: 'Rojo' },
+            '#00ff00': { color: 0x00ff00, name: 'Verde' },
+            '#0000ff': { color: 0x0000ff, name: 'Azul' },
+            '#ffff00': { color: 0xffff00, name: 'Amarillo' },
+            '#00ffff': { color: 0x00ffff, name: 'Cian' },
+            '#ff8000': { color: 0xff8000, name: 'Naranja' },
+            '#8000ff': { color: 0x8000ff, name: 'Morado' },
+            '#ff0080': { color: 0xff0080, name: 'Rosa' },
+            '#00ff80': { color: 0x00ff80, name: 'Verde Lima' },
+            '#80ff00': { color: 0x80ff00, name: 'Lima' },
+            '#0080ff': { color: 0x0080ff, name: 'Azul Cielo' },
+            '#ffffff': { color: 0xffffff, name: 'Blanco' },
+            '#000000': { color: 0x000000, name: 'Negro' }
+        };
+
+        // ============================================
+        // Sistema de Gestos Intuitivos (REVISADO)
+        // ============================================
+        class GestureSystem {
+            constructor() {
+                this.hands = null;
+                this.videoElement = document.getElementById('inputVideo');
+                this.lastHandPosition = null;
+                this.lastHandLandmarks = null;
+                this.isInitialized = false;
+                this.cameraStream = null;
+                this.gestureState = {
+                    current: 'ninguno',
+                    confidence: 0,
+                    lastChange: 0,
+                    handOpenness: 0.5,
+                    handVelocity: { x: 0, y: 0, z: 0 },
+                    wristRotation: 0,
+                    lastWristAngle: 0
+                };
+                
+                this.config = {
+                    gestureCooldown: 500,
+                    minConfidence: 0.7,
+                    smoothFactor: 0.2
+                };
+            }
+            
+            async init() {
+                try {
+                    this.hands = new Hands({
+                        locateFile: (file) => {
+                            return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                        }
+                    });
+                    
+                    this.hands.setOptions({
+                        maxNumHands: 1,
+                        modelComplexity: 1,
+                        minDetectionConfidence: 0.7,
+                        minTrackingConfidence: 0.7,
+                        selfieMode: true
+                    });
+                    
+                    this.hands.onResults(this.onResults.bind(this));
+                    this.isInitialized = true;
+                    console.log('✅ Sistema de gestos inicializado');
+                    return true;
+                } catch (error) {
+                    console.error('❌ Error inicializando MediaPipe:', error);
+                    return false;
+                }
+            }
+            
+            async startCamera() {
+                try {
+                    const constraints = {
+                        video: {
+                            width: { ideal: 640 },
+                            height: { ideal: 480 },
+                            facingMode: "user",
+                            frameRate: { ideal: 30 }
+                        }
+                    };
+                    
+                    this.cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.videoElement.srcObject = this.cameraStream;
+                    
+                    await new Promise((resolve) => {
+                        this.videoElement.onloadedmetadata = () => {
+                            this.videoElement.play();
+                            resolve();
+                        };
+                    });
+                    
+                    this.processFrame();
+                    return true;
+                } catch (error) {
+                    console.warn('⚠️ No se pudo acceder a la cámara:', error);
+                    return false;
+                }
+            }
+            
+            processFrame() {
+                const process = async () => {
+                    if (this.videoElement.readyState >= 2 && this.hands) {
+                        await this.hands.send({image: this.videoElement});
+                    }
+                    if (this.isInitialized && isCameraActive) {
+                        requestAnimationFrame(process);
+                    }
+                };
+                process();
+            }
+            
+            stopCamera() {
+                if (this.cameraStream) {
+                    this.cameraStream.getTracks().forEach(track => track.stop());
+                    this.cameraStream = null;
+                    this.videoElement.srcObject = null;
+                }
+            }
+            
+            onResults(results) {
+                if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+                    this.lastHandLandmarks = null;
+                    this.lastHandPosition = null;
+                    this.gestureState.current = 'ninguno';
+                    this.gestureState.confidence = 0;
+                    
+                    if (Date.now() - this.gestureState.lastChange > 1000) {
+                        this.updateGestureDisplay('👋 Mostrando mano', 'Muestra tu mano a la cámara para empezar');
+                    }
+                    return;
+                }
+                
+                const landmarks = results.multiHandLandmarks[0];
+                this.lastHandLandmarks = landmarks;
+                
+                const handPos = this.calculateHandPosition(landmarks);
+                this.lastHandPosition = handPos;
+                
+                const openness = this.calculateHandOpenness(landmarks);
+                this.gestureState.handOpenness = openness;
+                
+                this.calculateHandVelocity(handPos);
+                
+                const wristAngle = this.calculateWristRotation(landmarks);
+                this.gestureState.wristRotation = wristAngle;
+                
+                const gesture = this.detectSpecificGesture(landmarks);
+                
+                if (gesture.name !== this.gestureState.current && 
+                    Date.now() - this.gestureState.lastChange > this.config.gestureCooldown) {
+                    
+                    this.gestureState.current = gesture.name;
+                    this.gestureState.confidence = gesture.confidence;
+                    this.gestureState.lastChange = Date.now();
+                    
+                    this.applyGesture(gesture);
+                }
+                
+                this.applyContinuousMovement(handPos, openness, wristAngle);
+                this.updateGestureDisplay(gesture.displayName, gesture.description);
+            }
+            
+            calculateHandPosition(landmarks) {
+                let sumX = 0, sumY = 0, sumZ = 0;
+                for (let i = 0; i < landmarks.length; i++) {
+                    sumX += landmarks[i].x;
+                    sumY += landmarks[i].y;
+                    sumZ += landmarks[i].z;
+                }
+                
+                return {
+                    x: sumX / landmarks.length,
+                    y: sumY / landmarks.length,
+                    z: sumZ / landmarks.length
+                };
+            }
+            
+            calculateHandOpenness(landmarks) {
+                const wrist = landmarks[0];
+                const thumbTip = landmarks[4];
+                const indexTip = landmarks[8];
+                const middleTip = landmarks[12];
+                const ringTip = landmarks[16];
+                const pinkyTip = landmarks[20];
+                
+                const distances = [
+                    this.distance(thumbTip, wrist),
+                    this.distance(indexTip, wrist),
+                    this.distance(middleTip, wrist),
+                    this.distance(ringTip, wrist),
+                    this.distance(pinkyTip, wrist)
+                ];
+                
+                const maxDistance = 0.5;
+                const avgDistance = distances.reduce((a, b) => a + b) / distances.length;
+                const openness = Math.min(Math.max(avgDistance / maxDistance, 0), 1);
+                return openness;
+            }
+            
+            calculateHandVelocity(currentPos) {
+                if (!this.lastHandPosition) {
+                    this.gestureState.handVelocity = { x: 0, y: 0, z: 0 };
+                    return;
+                }
+                
+                const dx = currentPos.x - this.lastHandPosition.x;
+                const dy = currentPos.y - this.lastHandPosition.y;
+                const dz = currentPos.z - this.lastHandPosition.z;
+                
+                this.gestureState.handVelocity.x += (dx - this.gestureState.handVelocity.x) * this.config.smoothFactor;
+                this.gestureState.handVelocity.y += (dy - this.gestureState.handVelocity.y) * this.config.smoothFactor;
+                this.gestureState.handVelocity.z += (dz - this.gestureState.handVelocity.z) * this.config.smoothFactor;
+            }
+            
+            calculateWristRotation(landmarks) {
+                const wrist = landmarks[0];
+                const indexMCP = landmarks[5];
+                const pinkyMCP = landmarks[17];
+                
+                const vectorX = pinkyMCP.x - indexMCP.x;
+                const vectorY = pinkyMCP.y - indexMCP.y;
+                
+                let angle = Math.atan2(vectorY, vectorX);
+                angle = (angle + Math.PI) / (2 * Math.PI);
+                
+                return angle;
+            }
+            
+            distance(point1, point2) {
+                const dx = point1.x - point2.x;
+                const dy = point1.y - point2.y;
+                const dz = point1.z - point2.z;
+                return Math.sqrt(dx * dx + dy * dy + dz * dz);
+            }
+            
+            detectSpecificGesture(landmarks) {
+                const thumbTip = landmarks[4];
+                const indexTip = landmarks[8];
+                const middleTip = landmarks[12];
+                const ringTip = landmarks[16];
+                const pinkyTip = landmarks[20];
+                
+                // Gesto de "Paz" para cambiar color
+                const indexExtended = this.isFingerExtended(landmarks, 8);
+                const middleExtended = this.isFingerExtended(landmarks, 12);
+                const ringExtended = this.isFingerExtended(landmarks, 16);
+                const pinkyExtended = this.isFingerExtended(landmarks, 20);
+                const thumbExtended = this.isFingerExtended(landmarks, 4);
+                
+                // Gesto de rock (🤘) para cambiar objeto
+                if (indexExtended && pinkyExtended && !middleExtended && !ringExtended) {
+                    return {
+                        name: 'cambiar_objeto',
+                        confidence: 0.85,
+                        displayName: '🤘 Cambiando objeto',
+                        description: 'Señal de rock detectada'
+                    };
+                }
+                
+                // Gesto de "Paz" para cambiar color
+                if (indexExtended && middleExtended && !ringExtended && !pinkyExtended) {
+                    return {
+                        name: 'cambiar_color',
+                        confidence: 0.9,
+                        displayName: '🎨 Cambiando color',
+                        description: 'Gesto de paz detectado'
+                    };
+                }
+                
+                // Puño cerrado
+                const noFingersExtended = !indexExtended && !middleExtended && !ringExtended && !pinkyExtended;
+                if (noFingersExtended) {
+                    return {
+                        name: 'puño',
+                        confidence: 0.8,
+                        displayName: '👊 Mano cerrada',
+                        description: 'Puño detectado - ajustando tamaño'
+                    };
+                }
+                
+                // Mano completamente abierta
+                const allFingersExtended = indexExtended && middleExtended && ringExtended && pinkyExtended;
+                if (allFingersExtended) {
+                    return {
+                        name: 'mano_abierta',
+                        confidence: 0.8,
+                        displayName: '✋ Mano abierta',
+                        description: 'Moviendo objeto'
+                    };
+                }
+                
+                return {
+                    name: 'mano_detectada',
+                    confidence: 0.7,
+                    displayName: '👋 Mano detectada',
+                    description: 'Controlando objeto'
+                };
+            }
+            
+            isFingerExtended(landmarks, tipIndex) {
+                const baseIndex = tipIndex - 2;
+                const tip = landmarks[tipIndex];
+                const base = landmarks[baseIndex];
+                const wrist = landmarks[0];
+                
+                const tipDist = this.distance(tip, wrist);
+                const baseDist = this.distance(base, wrist);
+                
+                return tipDist > baseDist * 1.2;
+            }
+            
+            applyGesture(gesture) {
+                if (!objectSystem) return;
+                
+                switch(gesture.name) {
+                    case 'cambiar_color':
+                        const colors = Object.keys(colorPalette);
+                        const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                        seleccionarColor(randomColor);
+                        break;
+                        
+                    case 'cambiar_objeto':
+                        const objetos = ['particulas', 'tierra', 'saturno', 'sol', 'corazon', 'perro', 'carro', 'espada', 'robot'];
+                        const currentIndex = objetos.indexOf(objectSystem.currentType);
+                        const nextIndex = (currentIndex + 1) % objetos.length;
+                        cambiarObjeto(objetos[nextIndex]);
+                        break;
+                }
+            }
+            
+            applyContinuousMovement(handPos, openness, wristRotation) {
+                if (!objectSystem || !this.lastHandPosition) return;
+                
+                const targetSize = 0.3 + openness * 2.7;
+                objectSystem.setTargetSize(targetSize);
+                
+                if (this.gestureState.current === 'mano_abierta' || this.gestureState.current === 'mano_detectada') {
+                    const moveX = (handPos.x - 0.5) * 10;
+                    const moveY = (0.5 - handPos.y) * 6;
+                    const moveZ = (handPos.z - 0.5) * 4;
+                    
+                    objectSystem.setTargetPosition(moveX, moveY, moveZ);
+                }
+                
+                const rotationChange = wristRotation - this.gestureState.lastWristAngle;
+                if (Math.abs(rotationChange) > 0.01) {
+                    objectSystem.rotate(0, rotationChange * 5, 0);
+                }
+                this.gestureState.lastWristAngle = wristRotation;
+            }
+            
+            updateGestureDisplay(title, description) {
+                const gestureStatus = document.getElementById('gestureStatus');
+                gestureStatus.innerHTML = `
+                    <div style="font-size: 1.1em; margin-bottom: 5px; color: #00ffff;">${title}</div>
+                    <div style="font-size: 0.9em; color: #aaddff;">${description}</div>
+                `;
+            }
+            
+            update() {
+                if (this.gestureState.current !== 'ninguno') {
+                    document.getElementById('systemStatus').textContent = 'Controlando';
+                    document.getElementById('systemStatus').style.color = '#00ff00';
+                } else {
+                    document.getElementById('systemStatus').textContent = 'Listo';
+                    document.getElementById('systemStatus').style.color = '#00ffff';
+                }
+            }
+        }
+
+        // ============================================
+        // Sistema de Objetos 3D MEJORADO
+        // ============================================
+        class ObjectSystem3D {
+            constructor() {
+                this.objects = {};
+                this.currentObject = null;
+                this.currentType = 'particulas';
+                this.objectGroup = new THREE.Group();
+                this.targetSize = 1.0;
+                this.currentSize = 1.0;
+                this.targetPosition = new THREE.Vector3(0, 0, 0);
+                this.currentPosition = new THREE.Vector3(0, 0, 0);
+                this.rotationSpeed = new THREE.Vector3(0, 0.5, 0);
+                this.currentColor = 0xff00ff;
+                this.isRainbow = false;
+                this.rainbowOffset = 0;
+                this.brightness = 1.0;
+                this.time = 0;
+                
+                this.init();
+            }
+            
+            init() {
+                scene.add(this.objectGroup);
+                this.createAllObjects();
+                this.setObject('particulas');
+            }
+            
+            createAllObjects() {
+                this.objects.particulas = this.createParticleSystem();
+                this.objects.tierra = this.createTierra();
+                this.objects.saturno = this.createSaturno();
+                this.objects.sol = this.createSol();
+                this.objects.corazon = this.createCorazonMejorado();
+                this.objects.perro = this.createPerro();
+                this.objects.carro = this.createCarroDeportivo();
+                this.objects.espada = this.createEspada();
+                this.objects.robot = this.createRobot();
+            }
+            
+            createParticleSystem() {
+                const group = new THREE.Group();
+                const particleCount = 500;
+                
+                for (let i = 0; i < particleCount; i++) {
+                    let geometry;
+                    const type = Math.random();
+                    
+                    if (type < 0.3) {
+                        geometry = new THREE.IcosahedronGeometry(0.08, 1);
+                    } else if (type < 0.6) {
+                        geometry = new THREE.OctahedronGeometry(0.1, 0);
+                    } else {
+                        geometry = new THREE.DodecahedronGeometry(0.07, 0);
+                    }
+                    
+                    const material = new THREE.MeshStandardMaterial({
+                        color: this.currentColor,
+                        emissive: this.currentColor,
+                        emissiveIntensity: 0.5,
+                        metalness: 0.8,
+                        roughness: 0.2,
+                        transparent: true,
+                        opacity: 0.9
+                    });
+                    
+                    const particle = new THREE.Mesh(geometry, material);
+                    
+                    const radius = 3 + Math.random() * 2;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos((Math.random() * 2) - 1);
+                    
+                    particle.position.set(
+                        radius * Math.sin(phi) * Math.cos(theta),
+                        radius * Math.sin(phi) * Math.sin(theta),
+                        radius * Math.cos(phi)
+                    );
+                    
+                    particle.userData = {
+                        originalPosition: particle.position.clone(),
+                        speed: 0.3 + Math.random() * 1.0,
+                        phase: Math.random() * Math.PI * 2,
+                        rotationSpeed: new THREE.Vector3(
+                            Math.random() * 0.1 - 0.05,
+                            Math.random() * 0.1 - 0.05,
+                            Math.random() * 0.1 - 0.05
+                        ),
+                        scale: 0.7 + Math.random() * 0.6
+                    };
+                    
+                    particle.scale.setScalar(particle.userData.scale);
+                    group.add(particle);
+                }
+                
+                // Añadir luz central
+                const pointLight = new THREE.PointLight(0x00ffff, 1, 10);
+                pointLight.position.set(0, 0, 0);
+                group.add(pointLight);
+                
+                return { type: 'group', object: group, baseScale: 1 };
+            }
+            
+            createTierra() {
+                const group = new THREE.Group();
+                
+                // Núcleo
+                const coreGeometry = new THREE.SphereGeometry(0.4, 32, 32);
+                const coreMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xff6600,
+                    emissive: 0xff3300,
+                    emissiveIntensity: 0.3,
+                    roughness: 0.3,
+                    metalness: 0.7
+                });
+                const core = new THREE.Mesh(coreGeometry, coreMaterial);
+                group.add(core);
+                
+                // Manto
+                const mantleGeometry = new THREE.SphereGeometry(0.7, 64, 64);
+                const mantleMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x993300,
+                    roughness: 0.7,
+                    metalness: 0.1,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                const mantle = new THREE.Mesh(mantleGeometry, mantleMaterial);
+                group.add(mantle);
+                
+                // Corteza (Tierra)
+                const earthGeometry = new THREE.SphereGeometry(1.0, 128, 128);
+                
+                // Crear textura procedural detallada
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                // Fondo océano
+                const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+                gradient.addColorStop(0, '#003399');
+                gradient.addColorStop(1, '#001133');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 512, 512);
+                
+                // Continentes
+                ctx.fillStyle = '#00aa00';
+                for (let i = 0; i < 12; i++) {
+                    const x = 256 + Math.cos(i * 0.523) * (150 + Math.random() * 80);
+                    const y = 256 + Math.sin(i * 0.523) * (150 + Math.random() * 80);
+                    const radius = 25 + Math.random() * 35;
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Detalles
+                    ctx.fillStyle = '#008800';
+                    ctx.beginPath();
+                    ctx.arc(x + 10, y - 8, radius * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#00cc00';
+                    ctx.beginPath();
+                    ctx.arc(x - 8, y + 12, radius * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#00aa00';
+                }
+                
+                // Nubes
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                for (let i = 0; i < 30; i++) {
+                    const x = Math.random() * 512;
+                    const y = Math.random() * 512;
+                    const size = 5 + Math.random() * 15;
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                const earthMaterial = new THREE.MeshStandardMaterial({
+                    map: texture,
+                    roughness: 0.8,
+                    metalness: 0.2,
+                    normalScale: new THREE.Vector2(0.5, 0.5)
+                });
+                
+                const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+                group.add(earth);
+                
+                // Atmósfera
+                const atmosphereGeometry = new THREE.SphereGeometry(1.05, 64, 64);
+                const atmosphereMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x0099ff,
+                    transparent: true,
+                    opacity: 0.1,
+                    side: THREE.BackSide
+                });
+                const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+                group.add(atmosphere);
+                
+                return { type: 'group', object: group, baseScale: 1 };
+            }
+            
+            createSaturno() {
+                const group = new THREE.Group();
+                
+                // Planeta
+                const planetGeometry = new THREE.SphereGeometry(1, 64, 64);
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                // Gradiente de colores para Saturno
+                const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+                gradient.addColorStop(0, '#ffcc99');
+                gradient.addColorStop(0.3, '#ff9966');
+                gradient.addColorStop(0.6, '#cc9966');
+                gradient.addColorStop(1, '#996633');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 512, 512);
+                
+                // Bandas de Saturno
+                for (let i = 0; i < 8; i++) {
+                    const y = 100 + i * 40;
+                    const height = 15 + Math.random() * 10;
+                    ctx.fillStyle = i % 2 === 0 ? '#ffaa66' : '#cc8866';
+                    ctx.fillRect(0, y, 512, height);
+                }
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                const planetMaterial = new THREE.MeshStandardMaterial({
+                    map: texture,
+                    roughness: 0.6,
+                    metalness: 0.4
+                });
+                
+                const planet = new THREE.Mesh(planetGeometry, planetMaterial);
+                group.add(planet);
+                
+                // Anillos principales
+                const ringGeometry = new THREE.RingGeometry(1.4, 2.8, 64);
+                const ringMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffdd99,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.8,
+                    map: (() => {
+                        const ringCanvas = document.createElement('canvas');
+                        ringCanvas.width = 512;
+                        ringCanvas.height = 512;
+                        const ringCtx = ringCanvas.getContext('2d');
+                        
+                        const ringGradient = ringCtx.createRadialGradient(256, 256, 180, 256, 256, 256);
+                        ringGradient.addColorStop(0, 'rgba(255, 221, 153, 0)');
+                        ringGradient.addColorStop(0.3, 'rgba(255, 221, 153, 0.9)');
+                        ringGradient.addColorStop(0.7, 'rgba(255, 221, 153, 0.9)');
+                        ringGradient.addColorStop(1, 'rgba(255, 221, 153, 0)');
+                        
+                        ringCtx.fillStyle = ringGradient;
+                        ringCtx.fillRect(0, 0, 512, 512);
+                        
+                        return new THREE.CanvasTexture(ringCanvas);
+                    })()
+                });
+                
+                const rings = new THREE.Mesh(ringGeometry, ringMaterial);
+                rings.rotation.x = Math.PI / 2 + 0.1;
+                group.add(rings);
+                
+                // Anillos secundarios
+                const innerRingGeometry = new THREE.RingGeometry(1.2, 1.4, 32);
+                const innerRingMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xccaa77,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.4
+                });
+                const innerRings = new THREE.Mesh(innerRingGeometry, innerRingMaterial);
+                innerRings.rotation.x = Math.PI / 2;
+                group.add(innerRings);
+                
+                return { type: 'group', object: group, baseScale: 1 };
+            }
+            
+            createSol() {
+                const group = new THREE.Group();
+                
+                // Sol principal
+                const sunGeometry = new THREE.SphereGeometry(1.2, 64, 64);
+                const sunMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffff00,
+                    emissive: 0xffff00,
+                    emissiveIntensity: 1.5
+                });
+                const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+                group.add(sun);
+                
+                // Corona solar
+                const coronaGeometry = new THREE.SphereGeometry(1.5, 32, 32);
+                const coronaMaterial = new THREE.ShaderMaterial({
+                    uniforms: {
+                        time: { value: 0 }
+                    },
+                    vertexShader: `
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = uv;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: `
+                        uniform float time;
+                        varying vec2 vUv;
+                        void main() {
+                            float distance = length(vUv - vec2(0.5, 0.5));
+                            float intensity = sin(distance * 10.0 + time * 2.0) * 0.5 + 0.5;
+                            intensity *= 1.0 - smoothstep(0.3, 0.5, distance);
+                            gl_FragColor = vec4(1.0, 0.8, 0.2, intensity * 0.3);
+                        }
+                    `,
+                    transparent: true,
+                    side: THREE.BackSide
+                });
+                const corona = new THREE.Mesh(coronaGeometry, coronaMaterial);
+                corona.userData.time = 0;
+                group.add(corona);
+                
+                // Erupción solar
+                const eruptionGeometry = new THREE.ConeGeometry(0.1, 0.8, 8);
+                for (let i = 0; i < 12; i++) {
+                    const eruption = new THREE.Mesh(
+                        eruptionGeometry,
+                        new THREE.MeshBasicMaterial({
+                            color: 0xff3300,
+                            transparent: true,
+                            opacity: 0.7
+                        })
+                    );
+                    
+                    const angle = (i / 12) * Math.PI * 2;
+                    eruption.position.set(
+                        Math.cos(angle) * 1.3,
+                        Math.sin(angle) * 1.3,
+                        0
+                    );
+                    eruption.rotation.z = angle;
+                    eruption.userData.phase = Math.random() * Math.PI * 2;
+                    group.add(eruption);
+                }
+                
+                group.userData.updateCorona = (time) => {
+                    coronaMaterial.uniforms.time.value = time;
+                    
+                    // Animar erupciones
+                    group.children.forEach((child, i) => {
+                        if (child.userData.phase !== undefined) {
+                            const scale = 1 + Math.sin(time * 2 + child.userData.phase) * 0.3;
+                            child.scale.set(1, scale, 1);
+                        }
+                    });
+                };
+                
+                return { type: 'group', object: group, baseScale: 1 };
+            }
+            
+            createCorazonMejorado() {
+                const group = new THREE.Group();
+                
+                // Forma de corazón más realista usando dos esferas y un cono
+                
+                // Parte superior izquierda (bola)
+                const leftSphereGeometry = new THREE.SphereGeometry(0.5, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+                const leftSphere = new THREE.Mesh(
+                    leftSphereGeometry,
+                    new THREE.MeshStandardMaterial({
+                        color: 0xff0066,
+                        emissive: 0xff0044,
+                        emissiveIntensity: 0.6,
+                        metalness: 0.8,
+                        roughness: 0.2,
+                        transparent: true,
+                        opacity: 0.95
+                    })
+                );
+                leftSphere.position.set(-0.35, 0.35, 0);
+                leftSphere.rotation.z = Math.PI / 4;
+                group.add(leftSphere);
+                
+                // Parte superior derecha (bola)
+                const rightSphereGeometry = new THREE.SphereGeometry(0.5, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+                const rightSphere = new THREE.Mesh(
+                    rightSphereGeometry,
+                    new THREE.MeshStandardMaterial({
+                        color: 0xff0066,
+                        emissive: 0xff0044,
+                        emissiveIntensity: 0.6,
+                        metalness: 0.8,
+                        roughness: 0.2,
+                        transparent: true,
+                        opacity: 0.95
+                    })
+                );
+                rightSphere.position.set(0.35, 0.35, 0);
+                rightSphere.rotation.z = -Math.PI / 4;
+                group.add(rightSphere);
+                
+                // Parte inferior en forma de V (cono invertido)
+                const coneGeometry = new THREE.ConeGeometry(0.7, 1.2, 32);
+                const cone = new THREE.Mesh(
+                    coneGeometry,
+                    new THREE.MeshStandardMaterial({
+                        color: 0xff0066,
+                        emissive: 0xff0044,
+                        emissiveIntensity: 0.6,
+                        metalness: 0.8,
+                        roughness: 0.2,
+                        transparent: true,
+                        opacity: 0.95
+                    })
+                );
+                cone.position.set(0, -0.3, 0);
+                cone.rotation.z = Math.PI;
+                group.add(cone);
+                
+                // Unión entre las partes
+                const connectorGeometry = new THREE.SphereGeometry(0.6, 32, 32);
+                const connector = new THREE.Mesh(
+                    connectorGeometry,
+                    new THREE.MeshStandardMaterial({
+                        color: 0xff0066,
+                        emissive: 0xff0044,
+                        emissiveIntensity: 0.7,
+                        metalness: 0.9,
+                        roughness: 0.1,
+                        transparent: true,
+                        opacity: 0.9
+                    })
+                );
+                connector.position.set(0, 0.1, 0);
+                connector.scale.set(1.2, 0.8, 1);
+                group.add(connector);
+                
+                // Brillo interno pulsante
+                const innerLight = new THREE.PointLight(0xff0066, 2, 3);
+                innerLight.position.set(0, 0, 0.2);
+                innerLight.userData.phase = 0;
+                group.add(innerLight);
+                
+                // Efecto de latido
+                group.userData.animateHeartbeat = (time) => {
+                    const heartbeat = 1 + Math.sin(time * 3) * 0.1;
+                    group.scale.setScalar(heartbeat);
+                    
+                    // Animar luz interna
+                    innerLight.intensity = 1.5 + Math.sin(time * 6) * 0.8;
+                    
+                    // Animar opacidad de materiales
+                    group.children.forEach(child => {
+                        if (child.material && child.material.opacity) {
+                            child.material.opacity = 0.85 + Math.sin(time * 6) * 0.1;
+                        }
+                    });
+                };
+                
+                return { type: 'group', object: group, baseScale: 1.2 };
+            }
+            
+            createPerro() {
+                const group = new THREE.Group();
+                
+                // Cuerpo
+                const bodyGeometry = new THREE.SphereGeometry(0.5, 24, 24);
+                const bodyMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x8B4513,
+                    roughness: 0.8
+                });
+                const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+                body.scale.set(1.2, 0.8, 1.5);
+                group.add(body);
+                
+                // Cabeza
+                const headGeometry = new THREE.SphereGeometry(0.4, 24, 24);
+                const headMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x8B4513,
+                    roughness: 0.7
+                });
+                const head = new THREE.Mesh(headGeometry, headMaterial);
+                head.position.set(0, 0.2, 0.8);
+                group.add(head);
+                
+                // Hocico
+                const snoutGeometry = new THREE.SphereGeometry(0.2, 16, 16);
+                const snoutMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x996633,
+                    roughness: 0.6
+                });
+                const snout = new THREE.Mesh(snoutGeometry, snoutMaterial);
+                snout.position.set(0, 0.1, 1.1);
+                snout.scale.set(1.5, 0.8, 1);
+                group.add(snout);
+                
+                // Orejas
+                const earGeometry = new THREE.ConeGeometry(0.15, 0.4, 12);
+                const earMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x8B4513,
+                    roughness: 0.9
+                });
+                
+                const leftEar = new THREE.Mesh(earGeometry, earMaterial);
+                leftEar.position.set(-0.25, 0.6, 0.7);
+                leftEar.rotation.z = Math.PI / 6;
+                leftEar.rotation.x = -Math.PI / 12;
+                group.add(leftEar);
+                
+                const rightEar = new THREE.Mesh(earGeometry, earMaterial);
+                rightEar.position.set(0.25, 0.6, 0.7);
+                rightEar.rotation.z = -Math.PI / 6;
+                rightEar.rotation.x = -Math.PI / 12;
+                group.add(rightEar);
+                
+                // Ojos
+                const eyeGeometry = new THREE.SphereGeometry(0.08, 12, 12);
+                const eyeMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x000000,
+                    emissive: 0x222222,
+                    emissiveIntensity: 0.3
+                });
+                
+                const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                leftEye.position.set(-0.15, 0.25, 1.0);
+                group.add(leftEye);
+                
+                const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                rightEye.position.set(0.15, 0.25, 1.0);
+                group.add(rightEye);
+                
+                // Patas
+                const legGeometry = new THREE.CylinderGeometry(0.08, 0.06, 0.6, 12);
+                const legMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x8B4513,
+                    roughness: 0.9
+                });
+                
+                const legPositions = [
+                    [-0.3, -0.7, -0.3],
+                    [0.3, -0.7, -0.3],
+                    [-0.3, -0.7, 0.3],
+                    [0.3, -0.7, 0.3]
+                ];
+                
+                legPositions.forEach(pos => {
+                    const leg = new THREE.Mesh(legGeometry, legMaterial);
+                    leg.position.set(pos[0], pos[1], pos[2]);
+                    group.add(leg);
+                });
+                
+                // Cola
+                const tailGeometry = new THREE.CylinderGeometry(0.06, 0.04, 0.5, 8);
+                const tail = new THREE.Mesh(tailGeometry, legMaterial);
+                tail.position.set(0, -0.2, -0.8);
+                tail.rotation.x = Math.PI / 4;
+                group.add(tail);
+                
+                return { type: 'group', object: group, baseScale: 1 };
+            }
+            
+            createCarroDeportivo() {
+                const group = new THREE.Group();
+                
+                // Chasis principal
+                const chassisGeometry = new THREE.BoxGeometry(2.5, 0.6, 1.2);
+                const chassisMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xff0000,
+                    metalness: 0.9,
+                    roughness: 0.1,
+                    emissive: 0x330000,
+                    emissiveIntensity: 0.1
+                });
+                const chassis = new THREE.Mesh(chassisGeometry, chassisMaterial);
+                chassis.position.y = 0.3;
+                group.add(chassis);
+                
+                // Techo deportivo
+                const roofGeometry = new THREE.BoxGeometry(1.2, 0.4, 1.0);
+                const roofMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x000000,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+                roof.position.set(0, 0.8, 0);
+                group.add(roof);
+                
+                // Parabrisas delantero
+                const windshieldGeometry = new THREE.PlaneGeometry(1.0, 0.5);
+                const windshieldMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x88ccff,
+                    metalness: 0.9,
+                    roughness: 0.1,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const windshield = new THREE.Mesh(windshieldGeometry, windshieldMaterial);
+                windshield.position.set(0, 0.65, 0.5);
+                windshield.rotation.x = -Math.PI / 6;
+                group.add(windshield);
+                
+                // Parabrisas trasero
+                const rearWindshieldGeometry = new THREE.PlaneGeometry(0.8, 0.4);
+                const rearWindshield = new THREE.Mesh(windshieldGeometry, windshieldMaterial);
+                rearWindshield.position.set(0, 0.6, -0.5);
+                rearWindshield.rotation.x = Math.PI / 6;
+                group.add(rearWindshield);
+                
+                // Faros delanteros
+                const headlightGeometry = new THREE.CylinderGeometry(0.1, 0.1, 0.2, 16);
+                const headlightMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffff00,
+                    emissive: 0xffff00,
+                    emissiveIntensity: 1
+                });
+                
+                const leftHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+                leftHeadlight.position.set(-0.6, 0.4, 0.8);
+                leftHeadlight.rotation.z = Math.PI / 2;
+                group.add(leftHeadlight);
+                
+                const rightHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+                rightHeadlight.position.set(0.6, 0.4, 0.8);
+                rightHeadlight.rotation.z = Math.PI / 2;
+                group.add(rightHeadlight);
+                
+                // Luces traseras
+                const taillightGeometry = new THREE.BoxGeometry(0.15, 0.15, 0.1);
+                const taillightMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xff0000,
+                    emissive: 0xff0000,
+                    emissiveIntensity: 1
+                });
+                
+                const leftTaillight = new THREE.Mesh(taillightGeometry, taillightMaterial);
+                leftTaillight.position.set(-0.4, 0.4, -0.8);
+                group.add(leftTaillight);
+                
+                const rightTaillight = new THREE.Mesh(taillightGeometry, taillightMaterial);
+                rightTaillight.position.set(0.4, 0.4, -0.8);
+                group.add(rightTaillight);
+                
+                // Llantas (4 ruedas)
+                const wheelGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16);
+                const wheelMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x222222,
+                    metalness: 0.7,
+                    roughness: 0.3
+                });
+                
+                const wheelPositions = [
+                    [-0.8, 0.2, 0.7],
+                    [0.8, 0.2, 0.7],
+                    [-0.8, 0.2, -0.7],
+                    [0.8, 0.2, -0.7]
+                ];
+                
+                wheelPositions.forEach(pos => {
+                    const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                    wheel.position.set(pos[0], pos[1], pos[2]);
+                    wheel.rotation.z = Math.PI / 2;
+                    wheel.userData.rotationSpeed = 2;
+                    group.add(wheel);
+                });
+                
+                // Tapacubos
+                const hubcapGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.21, 8);
+                const hubcapMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xcccccc,
+                    metalness: 0.9,
+                    roughness: 0.1
+                });
+                
+                group.children.forEach(child => {
+                    if (child.userData.rotationSpeed !== undefined) {
+                        const hubcap = new THREE.Mesh(hubcapGeometry, hubcapMaterial);
+                        hubcap.position.copy(child.position);
+                        hubcap.rotation.z = Math.PI / 2;
+                        hubcap.userData.rotationSpeed = 2;
+                        group.add(hubcap);
+                    }
+                });
+                
+                // Escape deportivo
+                const exhaustGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.4, 8);
+                const exhaustMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x666666,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                
+                const leftExhaust = new THREE.Mesh(exhaustGeometry, exhaustMaterial);
+                leftExhaust.position.set(-0.3, 0.2, -1.0);
+                leftExhaust.rotation.x = Math.PI / 6;
+                group.add(leftExhaust);
+                
+                const rightExhaust = new THREE.Mesh(exhaustGeometry, exhaustMaterial);
+                rightExhaust.position.set(0.3, 0.2, -1.0);
+                rightExhaust.rotation.x = Math.PI / 6;
+                group.add(rightExhaust);
+                
+                // Spoiler trasero
+                const spoilerGeometry = new THREE.BoxGeometry(0.8, 0.1, 0.3);
+                const spoiler = new THREE.Mesh(spoilerGeometry, chassisMaterial);
+                spoiler.position.set(0, 0.8, -0.9);
+                spoiler.rotation.x = -Math.PI / 12;
+                group.add(spoiler);
+                
+                // Espejos laterales
+                const mirrorGeometry = new THREE.BoxGeometry(0.1, 0.15, 0.05);
+                const mirrorMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x000000,
+                    metalness: 0.6,
+                    roughness: 0.3
+                });
+                
+                const leftMirror = new THREE.Mesh(mirrorGeometry, mirrorMaterial);
+                leftMirror.position.set(-0.9, 0.7, 0.3);
+                group.add(leftMirror);
+                
+                const rightMirror = new THREE.Mesh(mirrorGeometry, mirrorMaterial);
+                rightMirror.position.set(0.9, 0.7, 0.3);
+                group.add(rightMirror);
+                
+                // Animar ruedas
+                group.userData.animateWheels = (time) => {
+                    group.children.forEach(child => {
+                        if (child.userData.rotationSpeed !== undefined) {
+                            child.rotation.x = time * child.userData.rotationSpeed;
+                        }
+                    });
+                };
+                
+                return { type: 'group', object: group, baseScale: 1.0 };
+            }
+            
+            createEspada() {
+                const group = new THREE.Group();
+                
+                // Empuñadura
+                const handleGeometry = new THREE.CylinderGeometry(0.12, 0.1, 0.8, 12);
+                const handleMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x8B4513,
+                    roughness: 0.9,
+                    metalness: 0.1
+                });
+                const handle = new THREE.Mesh(handleGeometry, handleMaterial);
+                group.add(handle);
+                
+                // Guarda
+                const guardGeometry = new THREE.BoxGeometry(0.35, 0.05, 0.35);
+                const guardMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xcccccc,
+                    metalness: 0.9,
+                    roughness: 0.2
+                });
+                const guard = new THREE.Mesh(guardGeometry, guardMaterial);
+                guard.position.y = 0.4;
+                group.add(guard);
+                
+                // Hoja
+                const bladeGeometry = new THREE.BoxGeometry(0.1, 1.4, 0.03);
+                const bladeMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xffffff,
+                    emissive: 0xcccccc,
+                    emissiveIntensity: 0.4,
+                    metalness: 0.95,
+                    roughness: 0.05
+                });
+                const blade = new THREE.Mesh(bladeGeometry, bladeMaterial);
+                blade.position.y = 1.1;
+                group.add(blade);
+                
+                // Filo de la hoja
+                const edgeGeometry = new THREE.BoxGeometry(0.11, 1.4, 0.01);
+                const edgeMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const edge = new THREE.Mesh(edgeGeometry, edgeMaterial);
+                edge.position.y = 1.1;
+                group.add(edge);
+                
+                // Pomo
+                const pommelGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+                const pommelMaterial = new THREE.MeshStandardMaterial({
+                    color: 0xffaa00,
+                    metalness: 0.8,
+                    roughness: 0.3
+                });
+                const pommel = new THREE.Mesh(pommelGeometry, pommelMaterial);
+                pommel.position.y = -0.4;
+                group.add(pommel);
+                
+                // Efecto de brillo
+                const glowGeometry = new THREE.SphereGeometry(0.25, 16, 16);
+                const glowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                glow.position.y = 1.8;
+                group.add(glow);
+                
+                group.rotation.x = Math.PI / 4;
+                
+                return { type: 'group', object: group, baseScale: 1.2 };
+            }
+            
+            createRobot() {
+                const group = new THREE.Group();
+                
+                // Cabeza
+                const headGeometry = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+                const headMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x444444,
+                    metalness: 0.8,
+                    roughness: 0.3
+                });
+                const head = new THREE.Mesh(headGeometry, headMaterial);
+                head.position.y = 1.2;
+                group.add(head);
+                
+                // Antena
+                const antennaGeometry = new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8);
+                const antennaMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+                const antenna = new THREE.Mesh(antennaGeometry, antennaMaterial);
+                antenna.position.set(0, 1.6, 0);
+                group.add(antenna);
+                
+                // Ojos
+                const eyeGeometry = new THREE.SphereGeometry(0.1, 12, 12);
+                const eyeMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    emissive: 0x00ffff,
+                    emissiveIntensity: 1
+                });
+                
+                const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                leftEye.position.set(-0.2, 1.25, 0.31);
+                group.add(leftEye);
+                
+                const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                rightEye.position.set(0.2, 1.25, 0.31);
+                group.add(rightEye);
+                
+                // Cuerpo
+                const bodyGeometry = new THREE.BoxGeometry(0.8, 1.0, 0.4);
+                const bodyMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x666666,
+                    metalness: 0.6,
+                    roughness: 0.4
+                });
+                const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+                group.add(body);
+                
+                // Brazos
+                const armGeometry = new THREE.BoxGeometry(0.2, 0.8, 0.2);
+                const armMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x555555,
+                    metalness: 0.7,
+                    roughness: 0.5
+                });
+                
+                const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+                leftArm.position.set(-0.6, 0.3, 0);
+                leftArm.rotation.z = Math.PI / 6;
+                leftArm.userData.phase = 0;
+                group.add(leftArm);
+                
+                const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+                rightArm.position.set(0.6, 0.3, 0);
+                rightArm.rotation.z = -Math.PI / 6;
+                rightArm.userData.phase = Math.PI;
+                group.add(rightArm);
+                
+                // Piernas
+                const legGeometry = new THREE.BoxGeometry(0.25, 0.9, 0.25);
+                const legMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x333333,
+                    metalness: 0.8,
+                    roughness: 0.6
+                });
+                
+                const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+                leftLeg.position.set(-0.2, -0.95, 0);
+                leftLeg.userData.phase = 0;
+                group.add(leftLeg);
+                
+                const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+                rightLeg.position.set(0.2, -0.95, 0);
+                rightLeg.userData.phase = Math.PI;
+                group.add(rightLeg);
+                
+                // Base
+                const baseGeometry = new THREE.CylinderGeometry(0.4, 0.5, 0.1, 12);
+                const baseMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x222222,
+                    metalness: 0.9,
+                    roughness: 0.2
+                });
+                const base = new THREE.Mesh(baseGeometry, baseMaterial);
+                base.position.y = -1.5;
+                group.add(base);
+                
+                group.userData.animateLimbs = (time) => {
+                    const armSwing = Math.sin(time * 2) * 0.2;
+                    leftArm.rotation.z = Math.PI / 6 + armSwing;
+                    rightArm.rotation.z = -Math.PI / 6 - armSwing;
+                    
+                    const legSwing = Math.sin(time * 2 + Math.PI) * 0.1;
+                    leftLeg.position.y = -0.95 + legSwing;
+                    rightLeg.position.y = -0.95 - legSwing;
+                };
+                
+                return { type: 'group', object: group, baseScale: 1 };
+            }
+            
+            setObject(type) {
+                if (this.currentObject && this.currentObject.object) {
+                    this.objectGroup.remove(this.currentObject.object);
+                }
+                
+                this.currentType = type;
+                this.currentObject = this.objects[type];
+                
+                if (this.currentObject) {
+                    this.objectGroup.add(this.currentObject.object);
+                    this.updateObjectProperties();
+                    
+                    const objectNames = {
+                        'particulas': 'Partículas',
+                        'tierra': 'Tierra',
+                        'saturno': 'Saturno',
+                        'sol': 'Sol',
+                        'corazon': 'Corazón',
+                        'perro': 'Perro',
+                        'carro': 'Carro Deportivo',
+                        'espada': 'Espada',
+                        'robot': 'Robot'
+                    };
+                    
+                    document.getElementById('currentObject').textContent = objectNames[type] || type;
+                    
+                    document.querySelectorAll('.btn-object').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    const activeBtn = document.querySelector(`button[onclick="cambiarObjeto('${type}')"]`);
+                    if (activeBtn) activeBtn.classList.add('active');
+                    
+                    this.updateStats();
+                }
+            }
+            
+            update(deltaTime) {
+                this.time += deltaTime;
+                
+                this.currentSize += (this.targetSize - this.currentSize) * 0.1;
+                this.currentPosition.lerp(this.targetPosition, 0.1);
+                
+                this.objectGroup.scale.setScalar(this.currentSize);
+                this.objectGroup.position.copy(this.currentPosition);
+                
+                if (this.currentType !== 'particulas') {
+                    this.objectGroup.rotation.x += this.rotationSpeed.x * deltaTime;
+                    this.objectGroup.rotation.y += this.rotationSpeed.y * deltaTime;
+                    this.objectGroup.rotation.z += this.rotationSpeed.z * deltaTime;
+                } else {
+                    this.animateParticles(deltaTime);
+                }
+                
+                // Animaciones específicas de cada objeto
+                if (this.currentType === 'sol' && this.currentObject.object.userData.updateCorona) {
+                    this.currentObject.object.userData.updateCorona(this.time);
+                }
+                
+                if (this.currentType === 'corazon' && this.currentObject.object.userData.animateHeartbeat) {
+                    this.currentObject.object.userData.animateHeartbeat(this.time);
+                }
+                
+                if (this.currentType === 'carro' && this.currentObject.object.userData.animateWheels) {
+                    this.currentObject.object.userData.animateWheels(this.time);
+                }
+                
+                if (this.currentType === 'robot' && this.currentObject.object.userData.animateLimbs) {
+                    this.currentObject.object.userData.animateLimbs(this.time);
+                }
+                
+                if (this.isRainbow) {
+                    this.rainbowOffset += deltaTime * 2;
+                    this.applyRainbowEffect();
+                }
+                
+                this.updateBrightness();
+            }
+            
+            animateParticles(deltaTime) {
+                this.currentObject.object.children.forEach((particle, i) => {
+                    if (!particle.userData.originalPosition) return;
+                    
+                    const data = particle.userData;
+                    const time = this.time * data.speed + data.phase;
+                    
+                    particle.position.x = data.originalPosition.x + Math.sin(time) * 0.8;
+                    particle.position.y = data.originalPosition.y + Math.cos(time * 0.7) * 0.8;
+                    particle.position.z = data.originalPosition.z + Math.sin(time * 1.3) * 0.5;
+                    
+                    particle.rotation.x += data.rotationSpeed.x * deltaTime * 10;
+                    particle.rotation.y += data.rotationSpeed.y * deltaTime * 10;
+                    particle.rotation.z += data.rotationSpeed.z * deltaTime * 10;
+                    
+                    const pulse = Math.sin(this.time * 2 + i * 0.05) * 0.3 + 0.7;
+                    particle.material.opacity = 0.6 + pulse * 0.3;
+                    particle.material.emissiveIntensity = 0.3 + pulse * 0.2;
+                });
+            }
+            
+            applyRainbowEffect() {
+                const hue = (this.rainbowOffset * 180 / Math.PI) % 1;
+                const rainbowColor = new THREE.Color().setHSL(hue, 0.9, 0.5);
+                
+                if (this.currentObject && this.currentObject.object) {
+                    this.applyColorToObject(this.currentObject.object, rainbowColor);
+                }
+            }
+            
+            applyColorToObject(object, color) {
+                if (object.material) {
+                    if (object.material instanceof THREE.MeshBasicMaterial || 
+                        object.material instanceof THREE.MeshStandardMaterial) {
+                        object.material.color.copy(color);
+                        if (object.material.emissive) {
+                            object.material.emissive.copy(color);
+                        }
+                    }
+                }
+                
+                if (object.children) {
+                    object.children.forEach(child => {
+                        this.applyColorToObject(child, color);
+                    });
+                }
+            }
+            
+            updateBrightness() {
+                if (!this.currentObject || !this.currentObject.object) return;
+                
+                const updateMaterial = (object) => {
+                    if (object.material) {
+                        if (object.material.emissive) {
+                            object.material.emissiveIntensity = this.brightness * 0.7;
+                        }
+                        if (object.material instanceof THREE.MeshStandardMaterial) {
+                            object.material.emissiveIntensity = this.brightness * 0.4;
+                        }
+                    }
+                    
+                    if (object.children) {
+                        object.children.forEach(child => {
+                            updateMaterial(child);
+                        });
+                    }
+                };
+                
+                updateMaterial(this.currentObject.object);
+            }
+            
+            updateObjectProperties() {
+                if (this.currentObject) {
+                    this.setColor(currentColor);
+                    this.updateBrightness();
+                }
+            }
+            
+            setTargetSize(size) {
+                this.targetSize = Math.max(0.2, Math.min(3.0, size));
+                document.getElementById('sizeValue').textContent = this.targetSize.toFixed(1);
+                document.getElementById('sizeSlider').value = this.targetSize;
+            }
+            
+            setTargetPosition(x, y, z) {
+                this.targetPosition.set(x, y, z);
+            }
+            
+            rotate(x, y, z) {
+                this.objectGroup.rotation.x += x;
+                this.objectGroup.rotation.y += y;
+                this.objectGroup.rotation.z += z;
+            }
+            
+            setColor(color) {
+                if (color === 'rainbow' || color === 'gradient') {
+                    this.isRainbow = true;
+                    this.rainbowOffset = 0;
+                    this.currentColor = 0xff00ff;
+                } else if (colorPalette[color]) {
+                    this.isRainbow = false;
+                    this.currentColor = colorPalette[color].color;
+                    
+                    if (this.currentObject && this.currentObject.object) {
+                        const threeColor = new THREE.Color(this.currentColor);
+                        this.applyColorToObject(this.currentObject.object, threeColor);
+                    }
+                    
+                    document.getElementById('colorPicker').value = color;
+                }
+                
+                currentColor = color;
+            }
+            
+            setBrightness(value) {
+                this.brightness = parseFloat(value);
+                this.updateBrightness();
+            }
+            
+            setRotationSpeed(value) {
+                this.rotationSpeed.y = value;
+            }
+            
+            resetPosition() {
+                this.targetPosition.set(0, 0, 0);
+                this.objectGroup.rotation.set(0, 0, 0);
+                this.targetSize = 1.0;
+            }
+            
+            reset() {
+                this.resetPosition();
+                this.setBrightness(1.0);
+                this.setRotationSpeed(0.5);
+                this.setColor('#ff00ff');
+                
+                document.getElementById('sizeSlider').value = 1.0;
+                document.getElementById('speedSlider').value = 0.5;
+                document.getElementById('brightnessSlider').value = 1.0;
+                document.getElementById('sizeValue').textContent = '1.0';
+                document.getElementById('speedValue').textContent = '0.5';
+                document.getElementById('brightnessValue').textContent = '1.0';
+            }
+            
+            updateStats() {
+                let polyCount = 0;
+                
+                const countPolygons = (object) => {
+                    if (object.geometry) {
+                        if (object.geometry.attributes && object.geometry.attributes.position) {
+                            polyCount += object.geometry.attributes.position.count / 3;
+                        }
+                    }
+                    
+                    if (object.children) {
+                        object.children.forEach(child => {
+                            countPolygons(child);
+                        });
+                    }
+                };
+                
+                if (this.currentObject && this.currentObject.object) {
+                    countPolygons(this.currentObject.object);
+                }
+                
+                document.getElementById('objectStats').textContent = `Polígonos: ${Math.round(polyCount).toLocaleString()}`;
+            }
+        }
+
+        // ============================================
+        // Sistema Principal
+        // ============================================
+        async function init() {
+            try {
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x000022);
+                scene.fog = new THREE.Fog(0x000022, 10, 50);
+                
+                const canvas = document.getElementById('webglCanvas');
+                camera = new THREE.PerspectiveCamera(
+                    60,
+                    canvas.clientWidth / canvas.clientHeight,
+                    0.1,
+                    1000
+                );
+                camera.position.set(0, 0, 8);
+                
+                renderer = new THREE.WebGLRenderer({
+                    canvas: canvas,
+                    antialias: true,
+                    alpha: false
+                });
+                renderer.setPixelRatio(window.devicePixelRatio);
+                renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                
+                // Mejorar iluminación
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.9);
+                directionalLight.position.set(5, 10, 7);
+                directionalLight.castShadow = true;
+                directionalLight.shadow.mapSize.width = 2048;
+                directionalLight.shadow.mapSize.height = 2048;
+                scene.add(directionalLight);
+                
+                const fillLight = new THREE.DirectionalLight(0x6699ff, 0.3);
+                fillLight.position.set(-5, -3, -5);
+                scene.add(fillLight);
+                
+                objectSystem = new ObjectSystem3D();
+                gestureSystem = new GestureSystem();
+                await gestureSystem.init();
+                
+                animate();
+                window.addEventListener('resize', onWindowResize);
+                setupKeyboardControls();
+                
+                console.log('✅ Sistema 3D Mejorado inicializado');
+                
+            } catch (error) {
+                console.error('❌ Error durante la inicialización:', error);
+                document.getElementById('systemStatus').textContent = 'Error';
+                document.getElementById('systemStatus').style.color = '#ff0000';
+            }
+        }
+        
+        function setupKeyboardControls() {
+            document.addEventListener('keydown', (event) => {
+                if (!objectSystem) return;
+                
+                switch(event.key) {
+                    case ' ':
+                        reiniciarSistema();
+                        break;
+                    case 'c':
+                    case 'C':
+                        toggleCamera();
+                        break;
+                    case '1':
+                        cambiarObjeto('particulas');
+                        break;
+                    case '2':
+                        cambiarObjeto('tierra');
+                        break;
+                    case '3':
+                        cambiarObjeto('saturno');
+                        break;
+                    case '4':
+                        cambiarObjeto('sol');
+                        break;
+                    case '5':
+                        cambiarObjeto('corazon');
+                        break;
+                    case '6':
+                        cambiarObjeto('perro');
+                        break;
+                    case '7':
+                        cambiarObjeto('carro');
+                        break;
+                }
+            });
+        }
+        
+        function onWindowResize() {
+            const canvas = document.getElementById('webglCanvas');
+            camera.aspect = canvas.clientWidth / canvas.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        }
+        
+        let lastTime = 0;
+        function animate(currentTime = 0) {
+            animationFrameId = requestAnimationFrame(animate);
+            
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+            
+            if (deltaTime > 0) {
+                fps = Math.round(1 / deltaTime);
+                document.getElementById('fpsStatus').textContent = fps;
+            }
+            
+            if (objectSystem) {
+                objectSystem.update(deltaTime);
+            }
+            
+            if (gestureSystem && isCameraActive) {
+                gestureSystem.update();
+            }
+            
+            camera.position.x = Math.sin(currentTime * 0.0002) * 8;
+            camera.position.y = Math.cos(currentTime * 0.00015) * 3;
+            camera.lookAt(0, 0, 0);
+            
+            renderer.render(scene, camera);
+        }
+
+        // ============================================
+        // Funciones de Control Públicas
+        // ============================================
+        function cambiarObjeto(tipo) {
+            if (objectSystem) {
+                objectSystem.setObject(tipo);
+            }
+        }
+        
+        function seleccionarColor(color) {
+            if (objectSystem) {
+                objectSystem.setColor(color);
+                currentColor = color;
+                
+                document.querySelectorAll('.color-preset').forEach(preset => {
+                    preset.classList.remove('active');
+                });
+                
+                const activePreset = document.querySelector(`.color-preset[onclick="seleccionarColor('${color}')"]`);
+                if (activePreset) {
+                    activePreset.classList.add('active');
+                }
+            }
+        }
+        
+        function cambiarColorPersonalizado(color) {
+            seleccionarColor(color);
+        }
+        
+        function cambiarTamano(valor) {
+            if (objectSystem) {
+                objectSystem.setTargetSize(parseFloat(valor));
+            }
+        }
+        
+        function cambiarVelocidad(valor) {
+            if (objectSystem) {
+                objectSystem.setRotationSpeed(parseFloat(valor));
+            }
+        }
+        
+        function cambiarBrillo(valor) {
+            if (objectSystem) {
+                objectSystem.setBrightness(parseFloat(valor));
+            }
+        }
+        
+        async function toggleCamera() {
+            const toggleBtn = document.getElementById('cameraToggle');
+            const cameraIcon = document.getElementById('cameraIcon');
+            const videoElement = document.getElementById('inputVideo');
+            
+            if (!isCameraActive) {
+                document.getElementById('cameraStatus').textContent = 'Activando...';
+                
+                const success = await gestureSystem.startCamera();
+                if (success) {
+                    isCameraActive = true;
+                    videoElement.classList.add('video-active');
+                    toggleBtn.innerHTML = '<span>📷</span><span>Desactivar Cámara</span>';
+                    toggleBtn.classList.add('camera-active');
+                    cameraIcon.textContent = '📹';
+                    document.getElementById('cameraStatus').textContent = 'Cámara: Activa';
+                    document.getElementById('systemStatus').textContent = 'Listo para gestos';
+                } else {
+                    document.getElementById('cameraStatus').textContent = 'Cámara: Error';
+                    alert('No se pudo acceder a la cámara. Por favor, verifica los permisos.');
+                }
+            } else {
+                gestureSystem.stopCamera();
+                isCameraActive = false;
+                videoElement.classList.remove('video-active');
+                toggleBtn.innerHTML = '<span>📷</span><span>Activar Cámara</span>';
+                toggleBtn.classList.remove('camera-active');
+                cameraIcon.textContent = '📷';
+                document.getElementById('cameraStatus').textContent = 'Cámara: Desactivada';
+                document.getElementById('systemStatus').textContent = 'Listo';
+                
+                gestureSystem.updateGestureDisplay('📷 Cámara desactivada', 'Activa la cámara para usar gestos');
+            }
+        }
+        
+        function reiniciarSistema() {
+            if (objectSystem) {
+                objectSystem.reset();
+            }
+            
+            cambiarObjeto('particulas');
+            seleccionarColor('#ff00ff');
+            
+            const gestureStatus = document.getElementById('gestureStatus');
+            gestureStatus.innerHTML = `
+                <div style="font-size: 1.1em; margin-bottom: 5px; color: #00ff00;">🔄 Sistema reiniciado</div>
+                <div style="font-size: 0.9em; color: #aaddff;">Todo ha sido restablecido a valores predeterminados</div>
+            `;
+            
+            document.getElementById('systemStatus').textContent = 'Reiniciado';
+            document.getElementById('systemStatus').style.color = '#00ff00';
+            
+            setTimeout(() => {
+                if (gestureSystem && isCameraActive) {
+                    gestureSystem.updateGestureDisplay('👋 Mostrando mano', 'Mueve tu mano para controlar');
+                } else {
+                    document.getElementById('systemStatus').textContent = 'Listo';
+                    document.getElementById('systemStatus').style.color = '#00ffff';
+                }
+            }, 2000);
+        }
+
+        // ============================================
+        // Inicialización
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Tu navegador no soporta acceso a cámara. Por favor, usa Chrome, Edge o Firefox.');
+            }
+            
+            init();
+        });
+        
+        window.addEventListener('beforeunload', () => {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            if (gestureSystem && isCameraActive) {
+                gestureSystem.stopCamera();
+            }
+        });
+    </script>
+</body>
+</html>
